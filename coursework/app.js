@@ -47,16 +47,16 @@
   const priceChoices = [...document.querySelectorAll('[data-price]')];
   const pythonRanges = {
     bfs: {
-      start: [[[32, 34]], '把起点标为已访问，放进队列。'],
-      expand: [[[36, 37], [41, 46], [49, 50]], '从队首取出这一层的位置，把没访问过的邻格放到队尾。'],
-      found: [[[37, 39]], '从队首取到终点，返回到这里的步数。'],
-      end: [[[52, 52]], '队列空了仍未找到终点，返回 None。'],
+      start: [[[27, 30]], '把起点加入队列，并标为已访问。'],
+      expand: [[[36, 39], [43, 50]], '按层取出队首，检查四个方向，把新位置标记后加入队尾。'],
+      found: [[[39, 42]], '从队首取到终点，输出当前层数，也就是最少步数。'],
+      end: [[[52, 53]], '队列空了仍未找到终点，输出无法到达。'],
     },
     dijkstra: {
-      start: [[[34, 36]], '起点花费是 0，把它放进最小堆。'],
-      expand: [[[38, 41], [45, 56]], '先取出总代价最小的位置。走到邻格更省时，更新代价并入堆。'],
-      found: [[[39, 43]], '终点以最低代价出堆，返回它的总代价。'],
-      end: [[[58, 58]], '最小堆空了仍未找到终点，返回 None。'],
+      start: [[[27, 30]], '把起点以代价 0 放进最小堆，并记录代价。'],
+      expand: [[[36, 39], [44, 54]], '先取出累计代价最小的位置。走到邻格更省时，更新代价并入堆。'],
+      found: [[[37, 42]], '终点以最低代价出堆，输出它的总代价。'],
+      end: [[[56, 56]], '最小堆空了仍未找到终点，输出无法到达。'],
     },
   };
   const cppRanges = {
@@ -79,8 +79,8 @@
     python: {
       title: 'Python', extension: 'py', tokens: pythonTokens, ranges: pythonRanges, firstIndex: 0,
       operations: {
-        bfs: { start: 'queue = deque(...)', add: 'queue.append()', take: 'queue.popleft()' },
-        dijkstra: { start: 'heap = [(0, start_row, start_col)]', add: 'heapq.heappush()', take: 'heapq.heappop()' },
+        bfs: { start: 'queue.append((i, j))', add: 'queue.append((next_x, next_y))', take: 'queue.popleft()', skip: 'visited[next_x][next_y]', end: 'print(...)' },
+        dijkstra: { start: 'heapq.heappush(priority_queue, (0, i, j))', add: 'heapq.heappush()', take: 'heapq.heappop()', end: 'print(...)' },
       },
     },
     cpp: {
@@ -835,7 +835,7 @@
           ? '经过 ' + road + ' 格道路或终点和 ' + grass + ' 格草坪。总代价是 ' + road + ' × 1 + ' + grass + ' × 3 = ' + search.cost + '。'
           : confirmed ? 'T 以累计代价 ' + search.cost + ' 出堆，程序可以返回这个值。'
             : '等 T 从堆顶取出，再确认到 T 的最低代价。',
-        code: step === 1 ? (language === 'cpp' ? 'return cur.cost;' : 'return cost') : '',
+        code: step === 1 ? (language === 'cpp' ? 'return cur.cost;' : "print(f'最低代价: {curr_cost}')") : '',
         layers: lessonLayers(search.frames.slice(0, search.frames.length - (confirmed ? 0 : 1)), width),
         current: confirmed ? lessonHighlights([goal], width) : undefined,
         route: completed ? lessonHighlights(search.path, width) : undefined,

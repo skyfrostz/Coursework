@@ -378,154 +378,131 @@
     </footer>
   </main>
   <!-- Standalone programs for the classroom code drawer. -->
-  <template id="python-bfs"><pre># 第 15 题 校园地图最短步数
-
-
+  <template id="python-bfs"><pre>import sys
 from collections import deque
-import sys
+input = lambda: sys.stdin.readline().strip()
 
+def bfs():
+    # 上下左右四个移动方向
+    directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
 
-DIRECTIONS = ((0, 1), (1, 0), (0, -1), (-1, 0))
-
-
-def read_grid():
-    &quot;&quot;&quot;从标准输入读取一张地图，并检查题面规定的输入格式。&quot;&quot;&quot;
     rows, cols = map(int, input().split())
     if not (1 &lt;= rows &lt;= 100 and 1 &lt;= cols &lt;= 100):
         raise ValueError
-
-    grid = [input() for _ in range(rows)]
-    if any(len(row) != cols or set(row) - set(&quot;.#ST&quot;) for row in grid):
-        raise ValueError
-    if any(sum(row.count(mark) for row in grid) != 1 for mark in &quot;ST&quot;):
-        raise ValueError
-    return grid
-
-
-def shortest_steps(grid):
-    &quot;&quot;&quot;用 BFS 计算最少步数，队列耗尽时返回 None。&quot;&quot;&quot;
-    rows, cols = len(grid), len(grid[0])
-    start_row, start_col = next(
-        (row_index, row.index(&quot;S&quot;)) for row_index, row in enumerate(grid) if &quot;S&quot; in row
-    )
-
+    # 建立二维列表存储地图
+    grid = [[&#x27;&#x27; for _ in range(cols)] for _ in range(rows)]
+    queue = deque()
     visited = [[False] * cols for _ in range(rows)]
-    visited[start_row][start_col] = True
-    queue = deque([(start_row, start_col, 0)])
+    min_steps = 0
+    starts = targets = 0
 
+    # 将地图输入二维列表
+    for i in range(rows):
+        row_str = input()
+        if len(row_str) != cols or set(row_str) - set(&#x27;.#ST&#x27;):
+            raise ValueError
+        starts += row_str.count(&#x27;S&#x27;)
+        targets += row_str.count(&#x27;T&#x27;)
+        grid[i] = list(row_str)
+        for j, cell in enumerate(row_str):
+            if cell == &#x27;S&#x27;:
+                queue.append((i, j)) # 将起点放入待检测队列，作为第一轮检测的起点
+                visited[i][j] = True  # 入队即标记
+
+    if starts != 1 or targets != 1:
+        raise ValueError
+
+    # 每轮处理当前层，入队时标记，避免重复加入。
     while queue:
-        row, col, steps = queue.popleft()
-        if grid[row][col] == &quot;T&quot;:
-            return steps
+        # 遍历当前层的所有节点
+        for _ in range(len(queue)):
+            curr_x, curr_y = queue.popleft()
+            if grid[curr_x][curr_y] == &#x27;T&#x27;:
+                print(f&#x27;最短步数: {min_steps}&#x27;)
+                return
+            for dx, dy in directions:
+                next_x, next_y = curr_x + dx, curr_y + dy
+                # 检查是否越界
+                if 0 &lt;= next_x &lt; rows and 0 &lt;= next_y &lt; cols:
+                    if grid[next_x][next_y] in (&#x27;.&#x27;, &#x27;T&#x27;) and not visited[next_x][next_y]:
+                        visited[next_x][next_y] = True  # 入队即标记
+                        queue.append((next_x, next_y))
+        min_steps += 1
 
-        for dr, dc in DIRECTIONS:
-            nr, nc = row + dr, col + dc
-            if not (0 &lt;= nr &lt; rows and 0 &lt;= nc &lt; cols):
-                continue
-            if grid[nr][nc] == &quot;#&quot; or visited[nr][nc]:
-                continue
-
-            # 入队时标记，避免同一格被多个邻格重复加入。
-            visited[nr][nc] = True
-            queue.append((nr, nc, steps + 1))
-
-    return None
+    # 队列清空仍未找到终点
+    print(&#x27;无法到达&#x27;)
 
 
-def main():
+if __name__ == &#x27;__main__&#x27;:
     try:
-        grid = read_grid()
-    except (EOFError, ValueError):
-        print(&quot;输入错误&quot;, file=sys.stderr)
-        return 1
+        bfs()
+    except ValueError:
+        print(&#x27;输入错误&#x27;, file=sys.stderr)
+        sys.exit(1)</pre></template>
+  <template id="python-dijkstra"><pre>import sys, heapq
+input = lambda: sys.stdin.readline().strip()
 
-    steps = shortest_steps(grid)
-    if steps is None:
-        print(&quot;无法到达&quot;)
-    else:
-        print(f&quot;最短步数: {steps}&quot;)
-    return 0
+def bfs():
+    # 上下左右四个移动方向
+    directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
 
-
-if __name__ == &quot;__main__&quot;:
-    sys.exit(main())</pre></template>
-  <template id="python-dijkstra"><pre># 第 15 题 草坪拓展
-# 示例输入：第一行 3 5，接着三行 SgggT、.###.、.....
-# 示例输出：最低代价: 8
-
-
-import heapq
-import sys
-
-
-DIRECTIONS = ((0, 1), (1, 0), (0, -1), (-1, 0))
-
-
-def read_grid():
-    &quot;&quot;&quot;读取扩展地图，其中 g 表示草坪。&quot;&quot;&quot;
     rows, cols = map(int, input().split())
     if not (1 &lt;= rows &lt;= 100 and 1 &lt;= cols &lt;= 100):
         raise ValueError
+    # 建立二维列表存储地图
+    grid = [[0 for _ in range(cols)] for _ in range(rows)]
+    # 使用优先队列存储 (代价, x, y)
+    priority_queue = []
+    distances = [[float(&#x27;inf&#x27;)] * cols for _ in range(rows)]
+    starts = targets = 0
 
-    grid = [input() for _ in range(rows)]
-    if any(len(row) != cols or set(row) - set(&quot;.#STg&quot;) for row in grid):
+    # 将地图输入二维列表
+    for i in range(rows):
+        row = input()
+        if len(row) != cols or set(row) - set(&#x27;.#STg&#x27;):
+            raise ValueError
+        starts += row.count(&#x27;S&#x27;)
+        targets += row.count(&#x27;T&#x27;)
+        grid[i] = list(row)
+        for j, cell in enumerate(row):
+            if cell == &#x27;S&#x27;:
+                # 将起点放入待检测队列，作为第一轮检测的起点
+                heapq.heappush(priority_queue, (0, i, j))
+                distances[i][j] = 0
+
+    if starts != 1 or targets != 1:
         raise ValueError
-    if any(sum(row.count(mark) for row in grid) != 1 for mark in &quot;ST&quot;):
-        raise ValueError
-    return grid
+
+    # 总是先处理累计代价最小的格子。
+    while priority_queue:
+        curr_cost, curr_x, curr_y = heapq.heappop(priority_queue)
+        if curr_cost != distances[curr_x][curr_y]:
+            continue  # 已有更小的代价，跳过旧记录
+        if grid[curr_x][curr_y] == &#x27;T&#x27;:
+            print(f&#x27;最低代价: {curr_cost}&#x27;)
+            return
+
+        for dx, dy in directions:
+            next_x, next_y = curr_x + dx, curr_y + dy
+            if 0 &lt;= next_x &lt; rows and 0 &lt;= next_y &lt; cols:
+                cell = grid[next_x][next_y]
+                if cell == &#x27;#&#x27;:
+                    continue
+                cost = 3 if cell == &#x27;g&#x27; else 1
+                new_cost = curr_cost + cost
+                if new_cost &lt; distances[next_x][next_y]:
+                    distances[next_x][next_y] = new_cost
+                    heapq.heappush(priority_queue, (new_cost, next_x, next_y))
+
+    print(&#x27;无法到达&#x27;)
 
 
-def lowest_cost(grid):
-    &quot;&quot;&quot;用 Dijkstra 算法计算最低代价，不可达时返回 None。&quot;&quot;&quot;
-    rows, cols = len(grid), len(grid[0])
-    start_row, start_col = next(
-        (row_index, row.index(&quot;S&quot;)) for row_index, row in enumerate(grid) if &quot;S&quot; in row
-    )
-
-    distance = [[float(&quot;inf&quot;)] * cols for _ in range(rows)]
-    distance[start_row][start_col] = 0
-    heap = [(0, start_row, start_col)]
-
-    while heap:
-        cost, row, col = heapq.heappop(heap)
-        if cost != distance[row][col]:
-            continue
-        if grid[row][col] == &quot;T&quot;:
-            return cost
-
-        for dr, dc in DIRECTIONS:
-            nr, nc = row + dr, col + dc
-            if not (0 &lt;= nr &lt; rows and 0 &lt;= nc &lt; cols):
-                continue
-            cell = grid[nr][nc]
-            if cell == &quot;#&quot;:
-                continue
-
-            new_cost = cost + (3 if cell == &quot;g&quot; else 1)
-            if new_cost &lt; distance[nr][nc]:
-                distance[nr][nc] = new_cost
-                heapq.heappush(heap, (new_cost, nr, nc))
-
-    return None
-
-
-def main():
+if __name__ == &#x27;__main__&#x27;:
     try:
-        grid = read_grid()
-    except (EOFError, ValueError):
-        print(&quot;输入错误&quot;, file=sys.stderr)
-        return 1
-
-    cost = lowest_cost(grid)
-    if cost is None:
-        print(&quot;无法到达&quot;)
-    else:
-        print(f&quot;最低代价: {cost}&quot;)
-    return 0
-
-
-if __name__ == &quot;__main__&quot;:
-    sys.exit(main())</pre></template>
+        bfs()
+    except ValueError:
+        print(&#x27;输入错误&#x27;, file=sys.stderr)
+        sys.exit(1)</pre></template>
   <template id="cpp-bfs"><pre>// 第 15 题 校园地图最短步数
 // 基于小组的《最短路径.cpp》，行列坐标从 1 开始。
 #include &lt;iostream&gt;
